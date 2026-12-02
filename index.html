@@ -35,6 +35,8 @@ li.out .n,li.out .v{color:var(--r)}
 li.tbc .v{color:var(--dim)}
 .pay{font-size:24px}.pay.yes{color:var(--g)}.pay.no{color:var(--r)}
 .key{text-align:center;font-size:20px;margin:6px 0 0}
+.goto{display:block;background:var(--c);color:var(--k);text-align:center;padding:6px 2px 4px;margin:14px 0 0;text-decoration:none;font-size:24px}
+.goto:focus-visible{outline:3px solid var(--w);outline-offset:2px}
 .err{color:var(--r);font-size:24px;margin:6px 0}
 .revd{color:var(--dim);font-size:20px;margin:10px 0 0}
 .hide{color:var(--y);font-size:26px;margin:0 0 14px}
@@ -62,6 +64,7 @@ li.out i{outline-color:var(--r);background:transparent}
 <div class="sub">Who is backing who</div>
 <p class="pending" id="status">Loading</p>
 <div class="track" id="track"></div>
+<a class="goto" href="scores.html">Live scores &gt;</a>
 <p class="hint" id="hint">&lt; Swipe for other weeks &gt;</p>
 <p class="key" id="key" hidden><span class="pay yes">£</span> paid &nbsp; <span class="pay no">£</span> not paid</p>
 <div class="fast" id="tabs" role="tablist"></div>
