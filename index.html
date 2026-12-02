@@ -105,6 +105,7 @@ function build(rows){
   if(rows.length<2||rows[0].length<2)throw new Error("bad data");
   var revRow=null,body=rows.slice(1).filter(function(r){if(/^reveal/i.test((r[0]||"").trim())){revRow=r;return false}return true}),hdr=rows[0].map(function(h){return(h||"").trim()}),pc=-1;
   hdr.forEach(function(h,i){if(i>0&&/^paid$/i.test(h))pc=i});
+  body.sort(function(a,b){return(a[0]||"").trim().localeCompare((b[0]||"").trim(),"en",{sensitivity:"base"})});
   HASPAID=pc>=0;
   PLAYERS=body.map(function(r){return(r[0]||"").trim()});
   PAID=body.map(function(r){var v=((pc>=0&&r[pc])||"").trim();return v!==""&&!/^(no|n|unpaid|not paid|false|0|-+)$/i.test(v)});
