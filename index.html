@@ -26,10 +26,10 @@ h2{margin:0 0 12px;background:var(--c);color:var(--k);font-weight:400;font-size:
 .legend{display:flex;flex-wrap:wrap;gap:2px 16px;margin:10px 0 14px;color:var(--y);font-size:20px}
 .legend i{display:inline-block;width:12px;height:12px;margin-right:6px;outline:2px solid var(--w)}
 ul{list-style:none;margin:0;padding:0}
-li{display:flex;align-items:baseline;gap:8px;padding:3px 0;font-size:24px}
+li{display:flex;align-items:baseline;gap:8px;padding:3px 0;font-size:24px;white-space:nowrap}
 li i{flex:none;width:14px;height:14px;outline:2px solid var(--w);align-self:center}
 li .n{color:var(--w)}
-li .d{flex:1;border-bottom:3px dotted #666;min-width:12px;transform:translateY(-5px)}
+li .d{flex:1;border-bottom:3px dotted #666;min-width:6px;transform:translateY(-5px)}
 li .v{color:var(--y);text-align:right}
 li.out .n,li.out .v{color:var(--r)}
 li.tbc .v{color:var(--dim)}
@@ -68,8 +68,10 @@ li.out i{outline-color:var(--r);background:transparent}
 </div>
 <script>
 var CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vSpBm_NCtGKURheldqN8xCKyVlHnnjqCZ_cjuhZu_4GPdbbOfT4hI6Clxd31u_7yoQqEoH5pSmpxZbc/pub?output=csv";
-var TEAMS={"arsenal":"#EF0107","coventry city":"#59CBE8","liverpool":"#B3121D","man city":"#6CABDD","man united":"#DA291C","chelsea":"#034694","tottenham":"#132257","spurs":"#132257","newcastle":"#2A2A2A","aston villa":"#7A003C","west ham":"#7A263A","everton":"#003399","brighton":"#0057B8","wolves":"#FDB913","fulham":"#CC0000","brentford":"#E30613","crystal palace":"#1B458F","bournemouth":"#DA291C","leeds":"#FFCD00","sunderland":"#EB172B","burnley":"#6C1D45","hull city":"#F5A12D","manchester city":"#6CABDD","manchester united":"#DA291C"};
-function colour(t){return TEAMS[t.toLowerCase()]||"#9CC3A5"}
+var TEAMS={"arsenal":"#EF0107","coventry city":"#59CBE8","liverpool":"#B3121D","man city":"#6CABDD","man united":"#DA291C","chelsea":"#034694","tottenham":"#132257","spurs":"#132257","newcastle":"#2A2A2A","aston villa":"#7A003C","west ham":"#7A263A","everton":"#003399","brighton":"#0057B8","wolves":"#FDB913","fulham":"#CC0000","brentford":"#E30613","crystal palace":"#1B458F","bournemouth":"#DA291C","leeds":"#FFCD00","sunderland":"#EB172B","burnley":"#6C1D45","hull city":"#F5A12D","wolverhampton wanderers":"#FDB913","nottingham forest":"#DD0000","manchester city":"#6CABDD","manchester united":"#DA291C"};
+function cn(t){return(t||"").toLowerCase().replace(/&/g," and ").replace(/\b(afc|fc)\b/g," ").replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim()}
+function colour(t){var c=cn(t);if(TEAMS[c])return TEAMS[c];for(var k in TEAMS){if(c.indexOf(k+" ")===0||k.indexOf(c+" ")===0)return TEAMS[k]}return"#9CC3A5"}
+function disp(t){return(t||"").replace(/^AFC\s+/i,"").replace(/\s+FC$/i,"")}
 function textOn(h){var n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return(0.299*r+0.587*g+0.114*b)>150?"#000000":"#FFFFFF"}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function kind(v){if(!v||/^(out|-+|n\/a)$/i.test(v))return"out";if(/^yet to be played/i.test(v))return"tbc";return"team"}
@@ -136,7 +138,7 @@ function render(){
       s.style.flex=counts[t]+" 1 0";s.style.background=colour(t);s.style.color=textOn(colour(t));
       pitch.appendChild(s);
       var l=el("span"),d=el("i");d.style.background=colour(t);
-      l.appendChild(d);l.appendChild(document.createTextNode(t+(counts[t]>1?" ("+counts[t]+")":"")));
+      l.appendChild(d);l.appendChild(document.createTextNode(disp(t)+(counts[t]>1?" ("+counts[t]+")":"")));
       legend.appendChild(l);
     });
     if(hid){card.appendChild(el("p","hide","Picks hidden until "+fmtReveal(w.reveal)))}else if(!w.pending){card.appendChild(pitch);card.appendChild(legend)}else{card.appendChild(el("p","pending","Yet to be played"))}
@@ -147,7 +149,7 @@ function render(){
       li.appendChild(m);li.appendChild(el("span","n",p));
       if(HASPAID){var pd=el("span",PAID[i]?"pay yes":"pay no","\u00A3");pd.setAttribute("aria-label",PAID[i]?"paid":"not paid");li.appendChild(pd)}
       li.appendChild(el("span","d"));
-      li.appendChild(el("span","v",k==="hid"?"????":k==="team"?t:k==="tbc"?"TBC":"Out"));
+      li.appendChild(el("span","v",k==="hid"?"????":k==="team"?disp(t):k==="tbc"?"TBC":"Out"));
       ul.appendChild(li);
     });
     if(hid||!w.pending)card.appendChild(ul);
@@ -160,14 +162,16 @@ function render(){
   document.getElementById("hint").hidden=WEEKS.length<2;document.getElementById("key").hidden=!HASPAID;
   var s=keep;
   if(s<0){s=0;WEEKS.forEach(function(w,i){if(!w.pending)s=i})}
-  go(Math.min(s,WEEKS.length-1),false);mark();first=false;lastSig=hsig();
+  go(Math.min(s,WEEKS.length-1),false);mark();first=false;lastSig=hsig();fit();
 }
 
 function current(){return Math.max(0,Math.min(WEEKS.length-1,Math.round(track.scrollLeft/(track.clientWidth+14))))}
 function mark(){var c=current();Array.prototype.forEach.call(tabs.children,function(b,i){b.setAttribute("aria-selected",i===c?"true":"false")});document.querySelector(".top span:last-child").textContent=(c+1)+"/"+WEEKS.length}
 function go(i,smooth){track.scrollTo({left:i*(track.clientWidth+14),behavior:smooth&&!reduce?"smooth":"auto"})}
 track.addEventListener("scroll",mark);
-window.addEventListener("resize",function(){go(current(),false)});
+function fit(){Array.prototype.forEach.call(document.querySelectorAll("li"),function(li){li.style.fontSize="";var z=24;while(li.scrollWidth>li.clientWidth+1&&z>14){z--;li.style.fontSize=z+"px"}})}
+window.addEventListener("resize",function(){go(current(),false);fit()});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
 
 function show(msg,cls){statusEl.hidden=!msg;statusEl.className=cls||"pending";statusEl.textContent=msg||""}
 function load(){
