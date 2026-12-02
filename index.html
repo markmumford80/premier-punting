@@ -20,7 +20,7 @@ body{margin:0;height:100%;overflow:hidden;background:var(--k);color:var(--w);fon
 .sub{background:var(--b);color:var(--w);padding:0 10px 4px;font-size:20px}
 .track{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:stretch;-webkit-overflow-scrolling:touch;margin-top:14px;flex:1 1 0;min-height:0;overflow-y:hidden}
 .track::-webkit-scrollbar{display:none}
-.card{flex:0 0 100%;scroll-snap-align:center;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:8px;scrollbar-width:thin;scrollbar-color:#666 #000}
+.card{flex:0 0 100%;scroll-snap-align:center;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;overscroll-behavior-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:8px;scrollbar-width:thin;scrollbar-color:#666 #000}
 h2{position:sticky;top:0;z-index:1;margin:0 0 12px;background:var(--c);color:var(--k);font-weight:400;font-size:clamp(32px,9vw,46px);line-height:1;padding:6px 10px 4px}
 .pitch{display:flex;gap:3px;height:60px;border:3px solid var(--w);background:var(--k)}
 .seg{display:flex;align-items:center;justify-content:center;font-size:clamp(20px,5vw,30px);min-width:0;overflow:hidden}
