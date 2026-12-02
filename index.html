@@ -17,6 +17,16 @@ body{margin:0;height:100%;overflow:hidden;background:var(--k);color:var(--w);fon
 .top{display:flex;justify-content:space-between;color:var(--w);font-size:22px}
 .top b{color:var(--c);font-weight:400}
 .title{background:var(--b);color:var(--y);font-size:clamp(34px,10vw,58px);line-height:1;padding:8px 10px 6px;margin:4px 0 0}
+.title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.title h1{margin:0;font:inherit;font-weight:400}
+#refresh{flex:none;width:44px;height:44px;border:0;background:var(--c);color:var(--k);padding:8px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#refresh svg{width:100%;height:100%}
+#refresh:focus-visible{outline:3px solid var(--w);outline-offset:2px}
+#refresh:active{background:var(--w)}
+#refresh:disabled{background:var(--g);cursor:default}
+#refresh.spin svg{animation:spin .8s steps(8) infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#refresh.spin svg{animation:none}}
 .sub{background:var(--b);color:var(--w);padding:0 10px 4px;font-size:20px}
 .track{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:stretch;-webkit-overflow-scrolling:touch;margin-top:14px;flex:1 1 0;min-height:0;overflow-y:hidden}
 .track::-webkit-scrollbar{display:none}
@@ -59,7 +69,7 @@ li.out i{outline-color:var(--r);background:transparent}
 <body>
 <div class="screen">
 <div class="top"><span>P301</span><b>Weekly picks</b><span>1/1</span></div>
-<h1 class="title" style="font-weight:400">Premier Punting</h1>
+<div class="title"><h1>Premier Punting</h1><button id="refresh" type="button" aria-label="Refresh picks" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button></div>
 <div class="sub">Who is backing who</div>
 <p class="pending" id="status">Loading</p>
 <div class="track" id="track"></div>
@@ -145,7 +155,7 @@ function render(){
     if(hid){card.appendChild(el("p","hide","Picks hidden until "+fmtReveal(w.reveal)))}else if(!w.pending){card.appendChild(pitch);card.appendChild(legend)}else{card.appendChild(el("p","pending","Yet to be played"))}
     var ul=el("ul");
     PLAYERS.forEach(function(p,i){
-      var t=w.teams[i],k=hid?"hid":kind(t),li=el("li",k==="team"?null:k),m=el("i");
+      var t=w.teams[i];if(!hid&&kind(t)==="out")return;var k=hid?"hid":kind(t),li=el("li",k==="team"?null:k),m=el("i");
       if(k==="team")m.style.background=colour(t);
       li.appendChild(m);li.appendChild(el("span","n",p));
       if(HASPAID){var pd=el("span",PAID[i]?"pay yes":"pay no","\u00A3");pd.setAttribute("aria-label",PAID[i]?"paid":"not paid");li.appendChild(pd)}
@@ -176,9 +186,9 @@ window.addEventListener("resize",function(){go(current(),false);fit()});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
 
 function show(msg,cls){statusEl.hidden=!msg;statusEl.className=cls||"pending";statusEl.textContent=msg||""}
-function load(){
+function load(bust){
   lastLoad=Date.now();
-  fetch(CSV_URL,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("http");return r.text()}).then(function(t){
+  return fetch(CSV_URL+(bust?"&_="+Date.now():""),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("http");return r.text()}).then(function(t){
     build(parseCSV(t));render();show("");
     try{localStorage.setItem("pp-csv",t)}catch(e){}
   }).catch(function(){
@@ -189,6 +199,12 @@ function load(){
 }
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-lastLoad>60000)load()});
 setInterval(function(){if(WEEKS.length&&hsig()!==lastSig)render()},15000);
+var refBtn=document.getElementById("refresh");
+refBtn.addEventListener("click",function(){
+  refBtn.disabled=true;refBtn.classList.add("spin");
+  var t0=Date.now();
+  load(true).then(function(){setTimeout(function(){refBtn.disabled=false;refBtn.classList.remove("spin")},Math.max(0,700-(Date.now()-t0)))});
+});
 load();
 </script>
 </body>
