@@ -133,9 +133,11 @@ function build(rows){
 function render(){
   var keep=first?-1:current();
   var tops=Array.prototype.map.call(track.children,function(c){return c.scrollTop});track.textContent="";tabs.textContent="";
+  // a player marked Out in a revealed week is dropped from every later week
+  var outFrom=PLAYERS.map(function(p,i){for(var j=0;j<WEEKS.length;j++){if(!hidden(WEEKS[j])&&/^out$/i.test(WEEKS[j].teams[i]||""))return j}return 99});
   WEEKS.forEach(function(w,wi){
     var counts={},order=[];
-    w.teams.forEach(function(t){if(kind(t)!=="team")return;if(!counts[t]){counts[t]=0;order.push(t)}counts[t]++});
+    w.teams.forEach(function(t,pi){if(wi>outFrom[pi]||kind(t)!=="team")return;if(!counts[t]){counts[t]=0;order.push(t)}counts[t]++});
     order.sort(function(a,b){return counts[b]-counts[a]});
     var total=order.reduce(function(s,t){return s+counts[t]},0)||1;
     var card=el("section","card");card.setAttribute("aria-label",w.label);
@@ -155,7 +157,7 @@ function render(){
     if(hid){card.appendChild(el("p","hide","Picks hidden until "+fmtReveal(w.reveal)))}else if(!w.pending){card.appendChild(pitch);card.appendChild(legend)}else{card.appendChild(el("p","pending","Yet to be played"))}
     var ul=el("ul");
     PLAYERS.forEach(function(p,i){
-      var t=w.teams[i];if(!hid&&kind(t)==="out")return;var k=hid?"hid":kind(t),li=el("li",k==="team"?null:k),m=el("i");
+      var t=w.teams[i];if(wi>outFrom[i]||(!hid&&kind(t)==="out"))return;var k=hid?"hid":kind(t),li=el("li",k==="team"?null:k),m=el("i");
       if(k==="team")m.style.background=colour(t);
       li.appendChild(m);li.appendChild(el("span","n",p));
       if(HASPAID){var pd=el("span",PAID[i]?"pay yes":"pay no","\u00A3");pd.setAttribute("aria-label",PAID[i]?"paid":"not paid");li.appendChild(pd)}
