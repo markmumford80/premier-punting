@@ -44,7 +44,6 @@ li .d{flex:1;border-bottom:3px dotted #666;min-width:6px;transform:translateY(-5
 li .v{color:var(--y);text-align:right}
 li.out .n,li.out .v{color:var(--r)}
 li.tbc .v{color:var(--dim)}
-li.rebuy .v{color:var(--c)}
 .pay{font-size:24px}.pay.yes{color:var(--g)}.pay.no{color:var(--r)}
 .key{text-align:center;font-size:20px;margin:6px 0 0}
 .err{color:var(--r);font-size:24px;margin:6px 0}
@@ -86,7 +85,7 @@ function colour(t){var c=cn(t);if(TEAMS[c])return TEAMS[c];for(var k in TEAMS){i
 function disp(t){return(t||"").replace(/^AFC\s+/i,"").replace(/\s+FC$/i,"")}
 function textOn(h){var n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return(0.299*r+0.587*g+0.114*b)>150?"#000000":"#FFFFFF"}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-function kind(v){if(!v||/^(out|-+|n\/a)$/i.test(v))return"out";if(/^rebuy/i.test(v))return"rebuy";if(/^yet to be played/i.test(v))return"tbc";return"team"}
+function kind(v){if(!v||/^(out|-+|n\/a)$/i.test(v))return"out";if(/^yet to be played/i.test(v))return"tbc";return"team"}
 
 function parseCSV(t){
   var rows=[],row=[],f="",q=false;t=t.replace(/^\uFEFF/,"");
@@ -102,7 +101,7 @@ function parseCSV(t){
 
 var track=document.getElementById("track"),tabs=document.getElementById("tabs"),statusEl=document.getElementById("status");
 var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
-var PLAYERS=[],PAID=[],HASPAID=false,WEEKS=[],first=true,lastLoad=0;
+var PLAYERS=[],PAID=[],REBUY=[],HASPAID=false,WEEKS=[],first=true,lastLoad=0;
 
 function parseReveal(s){
   var m=/(\d{1,2})\/(\d{1,2})\/(\d{4})\D*?(\d{1,2})[:.](\d{2})\s*([ap]m)?/i.exec(s||"");
@@ -117,13 +116,14 @@ function fmtReveal(d){return d.toLocaleString("en-GB",{weekday:"short",day:"nume
 var lastSig="";
 function build(rows){
   if(rows.length<2||rows[0].length<2)throw new Error("bad data");
-  var revRow=null,body=rows.slice(1).filter(function(r){if(/^reveal/i.test((r[0]||"").trim())){revRow=r;return false}return true}),hdr=rows[0].map(function(h){return(h||"").trim()}),pc=-1;
-  hdr.forEach(function(h,i){if(i>0&&/^paid$/i.test(h))pc=i});
+  var revRow=null,body=rows.slice(1).filter(function(r){if(/^reveal/i.test((r[0]||"").trim())){revRow=r;return false}return true}),hdr=rows[0].map(function(h){return(h||"").trim()}),pc=-1,rc=-1;
+  hdr.forEach(function(h,i){if(i>0&&/^paid$/i.test(h))pc=i;if(i>0&&/^rebuy$/i.test(h))rc=i});
   body.sort(function(a,b){return(a[0]||"").trim().localeCompare((b[0]||"").trim(),"en",{sensitivity:"base"})});
   HASPAID=pc>=0;
   PLAYERS=body.map(function(r){return(r[0]||"").trim()});
+  REBUY=body.map(function(r){var v=((rc>=0&&r[rc])||"").trim();return/^(true|yes|y|1|x|checked)$/i.test(v)});
   PAID=body.map(function(r){var v=((pc>=0&&r[pc])||"").trim();return v!==""&&!/^(no|n|unpaid|not paid|false|0|-+)$/i.test(v)});
-  WEEKS=hdr.map(function(h,j){return{h:h,j:j}}).filter(function(o){return o.j>0&&o.j!==pc}).map(function(o){
+  WEEKS=hdr.map(function(h,j){return{h:h,j:j}}).filter(function(o){return o.j>0&&o.j!==pc&&o.j!==rc}).map(function(o){
     var h=o.h,teams=body.map(function(r){return(r[o.j]||"").trim()});
     var kinds=teams.map(kind);
     var pending=kinds.indexOf("team")<0&&kinds.indexOf("tbc")>=0;
@@ -135,11 +135,10 @@ function render(){
   var keep=first?-1:current();
   var tops=Array.prototype.map.call(track.children,function(c){return c.scrollTop});track.textContent="";tabs.textContent="";
   // a player marked Out in a revealed week is dropped from every later week
-  var gone=PLAYERS.map(function(p,i){var g=false,a=[];WEEKS.forEach(function(w){var v=(w.teams[i]||"").trim();if(!hidden(w)){if(/^out$/i.test(v))g=true;else if(/^rebuy/i.test(v))g=false}a.push(g)});return a});
-  var rebuyAt=PLAYERS.map(function(p,i){for(var j=0;j<WEEKS.length;j++){if(!hidden(WEEKS[j])&&/^rebuy/i.test(WEEKS[j].teams[i]||""))return j}return 99});
+  var outFrom=PLAYERS.map(function(p,i){for(var j=0;j<WEEKS.length;j++){if(!hidden(WEEKS[j])&&/^out$/i.test(WEEKS[j].teams[i]||""))return j}return 99});
   WEEKS.forEach(function(w,wi){
     var counts={},order=[];
-    w.teams.forEach(function(t,pi){if(gone[pi][wi]||kind(t)!=="team")return;if(!counts[t]){counts[t]=0;order.push(t)}counts[t]++});
+    w.teams.forEach(function(t,pi){if(wi>outFrom[pi]||kind(t)!=="team")return;if(!counts[t]){counts[t]=0;order.push(t)}counts[t]++});
     order.sort(function(a,b){return counts[b]-counts[a]});
     var total=order.reduce(function(s,t){return s+counts[t]},0)||1;
     var card=el("section","card");card.setAttribute("aria-label",w.label);
@@ -159,12 +158,12 @@ function render(){
     if(hid){card.appendChild(el("p","hide","Picks hidden until "+fmtReveal(w.reveal)))}else if(!w.pending){card.appendChild(pitch);card.appendChild(legend)}else{card.appendChild(el("p","pending","Yet to be played"))}
     var ul=el("ul");
     PLAYERS.forEach(function(p,i){
-      var t=w.teams[i];if(gone[i][wi]||(!hid&&kind(t)==="out"))return;var k=hid?"hid":kind(t),li=el("li",k==="team"?null:k),m=el("i");
+      var t=w.teams[i];if(wi>outFrom[i]||(!hid&&kind(t)==="out"))return;var k=hid?"hid":kind(t),li=el("li",k==="team"?null:k),m=el("i");
       if(k==="team")m.style.background=colour(t);
       li.appendChild(m);li.appendChild(el("span","n",p));
-      if(HASPAID||wi>=rebuyAt[i]){var rb=wi>=rebuyAt[i],pd=el("span",PAID[i]?"pay yes":"pay no",rb?"\u00A3\u00A3":"\u00A3");pd.setAttribute("aria-label",(PAID[i]?"paid":"not paid")+(rb?", rebuy":""));li.appendChild(pd)}
+      if(HASPAID||REBUY[i]){var rb=REBUY[i],pd=el("span",PAID[i]?"pay yes":"pay no",rb?"\u00A3\u00A3":"\u00A3");pd.setAttribute("aria-label",(PAID[i]?"paid":"not paid")+(rb?", rebuy":""));li.appendChild(pd)}
       li.appendChild(el("span","d"));
-      li.appendChild(el("span","v",k==="hid"?"????":k==="rebuy"?"Rebuy":k==="team"?disp(t):k==="tbc"?"TBC":"Out"));
+      li.appendChild(el("span","v",k==="hid"?"????":k==="team"?disp(t):k==="tbc"?"TBC":"Out"));
       ul.appendChild(li);
     });
     if(hid||!w.pending)card.appendChild(ul);
