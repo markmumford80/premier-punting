@@ -31,7 +31,7 @@ body{margin:0;height:100%;overflow:hidden;background:var(--k);color:var(--w);fon
 .track{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:stretch;-webkit-overflow-scrolling:touch;margin-top:14px;flex:1 1 0;min-height:0;overflow-y:hidden}
 .track::-webkit-scrollbar{display:none}
 .card{flex:0 0 100%;scroll-snap-align:center;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;overscroll-behavior-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:8px;scrollbar-width:thin;scrollbar-color:#666 #000}
-h2{position:sticky;top:0;z-index:1;margin:0 0 12px;background:var(--c);color:var(--k);font-weight:400;font-size:clamp(32px,9vw,46px);line-height:1;padding:6px 10px 4px}
+h2{display:flex;align-items:baseline;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:1;margin:0 0 12px;background:var(--c);color:var(--k);font-weight:400;font-size:clamp(32px,9vw,46px);line-height:1;padding:6px 10px 4px}
 .pitch{display:flex;gap:3px;height:60px;border:3px solid var(--w);background:var(--k)}
 .seg{display:flex;align-items:center;justify-content:center;font-size:clamp(20px,5vw,30px);min-width:0;overflow:hidden}
 .legend{display:flex;flex-wrap:wrap;gap:2px 16px;margin:10px 0 14px;color:var(--y);font-size:20px}
@@ -48,6 +48,7 @@ li.tbc .v{color:var(--dim)}
 .key{text-align:center;font-size:20px;margin:6px 0 0}
 .err{color:var(--r);font-size:24px;margin:6px 0}
 .revd{color:var(--dim);font-size:20px;margin:10px 0 0}
+.pot{font-size:.6em}
 .hide{color:var(--y);font-size:26px;margin:0 0 14px}
 li.hid .v{color:var(--y)}
 li.out i{outline-color:var(--r);background:transparent}
@@ -101,7 +102,7 @@ function parseCSV(t){
 
 var track=document.getElementById("track"),tabs=document.getElementById("tabs"),statusEl=document.getElementById("status");
 var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
-var PLAYERS=[],PAID=[],REBUY=[],HASPAID=false,WEEKS=[],first=true,lastLoad=0;
+var PLAYERS=[],PAID=[],REBUY=[],POT="",HASPAID=false,WEEKS=[],first=true,lastLoad=0;
 
 function parseReveal(s){
   var m=/(\d{1,2})\/(\d{1,2})\/(\d{4})\D*?(\d{1,2})[:.](\d{2})\s*([ap]m)?/i.exec(s||"");
@@ -116,10 +117,11 @@ function fmtReveal(d){return d.toLocaleString("en-GB",{weekday:"short",day:"nume
 var lastSig="";
 function build(rows){
   if(rows.length<2||rows[0].length<2)throw new Error("bad data");
-  var revRow=null,body=rows.slice(1).filter(function(r){if(/^reveal/i.test((r[0]||"").trim())){revRow=r;return false}return true}),hdr=rows[0].map(function(h){return(h||"").trim()}),pc=-1,rc=-1;
+  var revRow=null,potRow=null,body=rows.slice(1).filter(function(r){var a=(r[0]||"").trim();if(/^reveal/i.test(a)){revRow=r;return false}if(/^pot(\s|:|$)/i.test(a)){potRow=r;return false}return true}),hdr=rows[0].map(function(h){return(h||"").trim()}),pc=-1,rc=-1;
   hdr.forEach(function(h,i){if(i>0&&/^paid$/i.test(h))pc=i;if(i>0&&/^re-?buy/i.test(h))rc=i});
   body.sort(function(a,b){return(a[0]||"").trim().localeCompare((b[0]||"").trim(),"en",{sensitivity:"base"})});
   HASPAID=pc>=0;
+  POT="";if(potRow){for(var k=1;k<potRow.length;k++){var pv=(potRow[k]||"").trim();if(pv){POT=/^[\u00A3$\u20AC]/.test(pv)?pv:(/^[\d,.]+$/.test(pv)?"\u00A3"+pv:pv);break}}}
   PLAYERS=body.map(function(r){return(r[0]||"").trim()});
   REBUY=body.map(function(r){var v=((rc>=0&&r[rc])||"").trim();return v!==""&&!/^(false|no|n|0|-+)$/i.test(v)});
   PAID=body.map(function(r){var v=((pc>=0&&r[pc])||"").trim();return v!==""&&!/^(no|n|unpaid|not paid|false|0|-+)$/i.test(v)});
@@ -142,7 +144,7 @@ function render(){
     order.sort(function(a,b){return counts[b]-counts[a]});
     var total=order.reduce(function(s,t){return s+counts[t]},0)||1;
     var card=el("section","card");card.setAttribute("aria-label",w.label);
-    card.appendChild(el("h2",null,w.label));
+    var h2=el("h2");h2.appendChild(el("span",null,w.label));if(POT)h2.appendChild(el("span","pot","Pot "+POT));card.appendChild(h2);
     var hid=hidden(w);
     var pitch=el("div","pitch"),legend=el("div","legend");
     pitch.setAttribute("role","img");
